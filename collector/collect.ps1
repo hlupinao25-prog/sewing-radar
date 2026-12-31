@@ -64,7 +64,10 @@ for ($i = 0; $i -lt $ids.Count; $i += 50) {
   try { $chans += @((Invoke-Yt 'channels' @{ part = 'snippet,statistics,contentDetails'; id = $chunk; maxResults = 50 }).items) }
   catch { [void]$errors.Add("каналы: $($_.Exception.Message)") }
 }
-$chans = @($chans | Where-Object {
+$stopFile = Join-Path $PSScriptRoot 'stop-channels.txt'
+$stop = @{}
+if (Test-Path $stopFile) { Get-Content $stopFile -Encoding UTF8 | ForEach-Object { $s = $_.Trim().ToLower(); if ($s -and -not $s.StartsWith('#')) { $stop[$s] = 1 } } }
+$chans = @($chans | Where-Object { -not $stop.ContainsKey(([string]$_.snippet.title).Trim().ToLower()) } | Where-Object {
   $t = ([string]$_.snippet.title).ToLower(); $d = ([string]$_.snippet.description).ToLower()
   ($t -match $sewRe -or $d -match $sewRe) -and $t -notmatch $noRe -and -not $_.statistics.hiddenSubscriberCount -and [int64]$_.statistics.subscriberCount -ge 1000
 } | Sort-Object { - [int64]$_.statistics.viewCount } | Select-Object -First 300)
