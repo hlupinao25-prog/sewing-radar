@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Швейный радар</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0c3242);--line:light-dark(#b9dbe6,#1d4a5c);--mute:light-dark(#3d5f6c,#9cc3d1);--hot:#ff2e7e;--hotbg:light-dark(#ffe3ee,#4a1430)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:var(--bg)}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:28px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 12px}
+header p{margin:0 0 18px;max-width:60ch;opacity:.85}
+.stats{display:flex;flex-wrap:wrap;gap:28px}
+.stats b{display:block;font:500 34px/1 "Space Grotesk",sans-serif;color:var(--hot)}
+.stats span{font-size:14px;opacity:.8}
+#art{width:100%;max-width:300px;justify-self:center}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding-block:12px}
+.tabs{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+.tabs button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+label{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+select,input[type=search]{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input[type=search]{width:220px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:20px;height:20px;accent-color:var(--hot)}
+.vonly{display:contents}.conly{display:contents}
+body[data-tab=channels] .vonly,body[data-tab=videos] .conly{display:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+main .wrap{padding-block:22px 40px}
+.info{color:var(--mute);font-size:14px;margin:0 0 14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.hot{border-color:var(--hot)}
+.ph{display:block;margin:-16px -16px 0;aspect-ratio:16/9;background:var(--bg);border-radius:13px 13px 0 0;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.ttl{font-weight:600;text-decoration:none}
+.ttl small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.av{width:56px;height:56px;border-radius:50%;flex:none;object-fit:cover;background:var(--bg)}
+.ch{display:flex;gap:12px;align-items:center}
+.x{flex:none;font:700 22px/1 "Space Grotesk",sans-serif;color:var(--hot);background:var(--hotbg);padding:8px 10px;border-radius:10px;text-align:center}
+.x small{display:block;font:400 11px Inter,sans-serif;color:var(--ink);margin-top:2px}
+.rank{font:700 22px/1 "Space Grotesk",sans-serif;color:var(--mute);flex:none;width:2.2em}
+.nums{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.nums b{color:var(--ink);font-weight:600}
+.grow{color:#1a9c5b;font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.links a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-size:15px}
+.links a.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;max-width:640px}
+.empty h2{margin:0 0 8px;font-size:24px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{padding-block:18px}
+@media(max-width:720px){header .wrap{grid-template-columns:1fr}#art{max-width:180px;grid-row:1}input[type=search]{width:100%}}
+</style>
+</head>
+<body data-tab="channels">
+<header><div class="wrap">
+  <div>
+    <h1>Швейный радар</h1>
+    <p>Самые просматриваемые швейные каналы YouTube и их ролики, которые залетели: набрали в разы больше просмотров, чем обычно бывает на этом канале. Только шитьё, без поделок и Shorts.</p>
+    <div class="stats">
+      <div><b class="num" id="sCh">0</b><span>швейных каналов</span></div>
+      <div><b class="num" id="sHot">0</b><span>видео залетели за 30 дней</span></div>
+    </div>
+  </div>
+  <svg id="art" viewBox="0 0 200 160" aria-hidden="true">
+    <g fill="none" stroke="#dff1f7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M30 120h140M50 120V60q0-20 20-20h70q20 0 20 20v20H80v40"/>
+      <path d="M150 80v18M144 98h12"/>
+      <circle cx="120" cy="60" r="8"/>
+    </g>
+    <path d="M10 140c30-14 40 14 70 0s40 14 70 0 30 10 40 4" fill="none" stroke="#ff2e7e" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+  </svg>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="tabs" role="group" aria-label="Что показать"><button type="button" id="tCh" aria-pressed="true">Каналы</button><button type="button" id="tV" aria-pressed="false">Залетевшие видео</button></div>
+  <label>Язык
+    <select id="lang"><option value="">все</option><option value="ru">русскоязычные</option><option value="world">зарубежные</option></select>
+  </label>
+  <label>Размер канала
+    <select id="size"><option value="10000">до 10 тыс.</option><option value="100000">до 100 тыс.</option><option value="1000000">до 1 млн</option><option value="0" selected>любой</option></select>
+  </label>
+  <span class="conly"><label>Сортировка
+    <select id="csort"><option value="v30">просмотры за 30 дней</option><option value="views">просмотры всего</option><option value="subs">подписчики</option><option value="grow">рост подписчиков</option><option value="hot">залетевшие видео</option></select>
+  </label></span>
+  <span class="vonly"><label>Возраст видео
+    <select id="age"><option value="3">за 3 дня</option><option value="7">за 7 дней</option><option value="30" selected>за 30 дней</option></select>
+  </label>
+  <label>Сортировка
+    <select id="vsort"><option value="s">во сколько раз залетело</option><option value="v">просмотры</option><option value="d">самые свежие</option></select>
+  </label>
+  <label class="chk"><input type="checkbox" id="hot" checked> только залетевшие</label></span>
+  <label>Поиск
+    <input type="search" id="q" placeholder="канал или видео">
+  </label>
+</div></div>
+
+<main><div class="wrap">
+  <p class="info" id="info">Загружаю данные…</p>
+  <div id="list"></div>
+</div></main>
+
+<footer><div class="wrap">Данные из YouTube, сбор каждый день. Залетевшее видео: ролик за последние 30 дней, у которого просмотров минимум в 3 раза больше, чем у обычного видео этого канала за полгода. Рост подписчиков считается с прошлого сбора.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//.test(u||'')?u:'';
+const fmt=n=>Math.round(+n||0).toLocaleString('ru-RU');
+const big=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' млн':n>=1e4?Math.round(n/1e3)+' тыс.':fmt(n)};
+const dur=s=>{s=s|0;const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function ago(t){const d=Math.round((Date.now()/1000-t)/86400);return d<1?'сегодня':d+(d%10===1&&d!==11?' день':d%10>=2&&d%10<=4&&(d<10||d>20)?' дня':' дней')+' назад'}
+let data=null,tab=location.hash==='#videos'?'videos':'channels';
+const F=['lang','size','csort','age','vsort','hot','q'];
+try{const s=JSON.parse(localStorage.getItem('sewF')||'{}');F.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
+const save=()=>{try{localStorage.setItem('sewF',JSON.stringify(Object.fromEntries(F.map(k=>{const e=$(k);return[k,e.type==='checkbox'?e.checked:e.value]}))))}catch(e){}};
+
+function render(){
+  document.body.dataset.tab=tab;
+  $('tCh').setAttribute('aria-pressed',tab==='channels');$('tV').setAttribute('aria-pressed',tab==='videos');
+  if(!data){$('list').innerHTML='<div class="empty"><h2>Загружаю…</h2><p>Секунду.</p></div>';return}
+  const lang=$('lang').value,size=+$('size').value,q=$('q').value.trim().toLowerCase(),now=Date.now()/1000;
+  const C=data.channels||[],V=data.videos||[];
+  $('sCh').textContent=fmt(C.length);$('sHot').textContent=fmt(V.filter(v=>v.score>=3).length);
+  const okSize=s=>!size||s<=size;
+  const when=data.lastRun?'Последний сбор: '+new Date(data.lastRun).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. ':'';
+  if(!C.length&&!V.length){$('info').textContent=when;$('list').innerHTML='<div class="empty"><h2>Радар ещё не запускался</h2><p>После первого сбора здесь появятся швейные каналы.</p></div>';return}
+  let html='';
+  if(tab==='channels'){
+    const key={v30:c=>c.views30,views:c=>c.views,subs:c=>c.subs,grow:c=>c.subsGrow??-1e12,hot:c=>c.hot}[$('csort').value];
+    const r=C.filter(c=>(!lang||c.lang===lang)&&okSize(c.subs)&&(!q||c.title.toLowerCase().includes(q))).sort((a,b)=>key(b)-key(a));
+    $('info').textContent=when+'Показано '+fmt(r.length)+' из '+fmt(C.length)+'.';
+    html=r.map((c,i)=>`<article class="card${c.hot?' hot':''}">
+      <div class="ch"><span class="rank">${i+1}</span>${safe(c.photo)?`<img class="av" src="${esc(c.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}
+      <a class="ttl" href="${esc(safe(c.url))}">${esc(c.title)}<small>${big(c.subs)} подписчиков${c.country?' · '+esc(c.country):''}</small></a></div>
+      <div class="nums"><span><b>${big(c.views30)}</b> просм. за 30 дней</span><span><b>${fmt(c.new30)}</b> новых видео</span><span><b>${big(c.views)}</b> просм. всего</span><span><b>${big(c.median)}</b> обычно у видео</span>
+      ${c.subsGrow!=null?`<span class="${c.subsGrow>0?'grow':''}">${c.subsGrow>0?'+':''}${fmt(c.subsGrow)} подписчиков с прошлого сбора</span>`:''}
+      ${c.hot?`<span><b style="color:var(--hot)">${fmt(c.hot)}</b> залетели</span>`:''}${c.lastVideo?`<span>последнее видео ${esc(ago(c.lastVideo))}</span>`:''}</div>
+      <div class="links"><a class="main" href="${esc(safe(c.url))}">Открыть канал</a></div></article>`).join('');
+  }else{
+    const age=+$('age').value,hot=$('hot').checked;
+    const key={s:v=>v.score,v:v=>v.views,d:v=>v.date}[$('vsort').value];
+    const r=V.filter(v=>now-v.date<=age*86400&&(!lang||v.lang===lang)&&okSize(v.subs)&&(!hot||v.score>=3)&&(!q||(v.title+' '+v.channel).toLowerCase().includes(q))).sort((a,b)=>key(b)-key(a));
+    $('info').textContent=when+'Показано '+fmt(r.length)+' из '+fmt(V.length)+'.';
+    html=r.slice(0,300).map(v=>`<article class="card${v.score>=3?' hot':''}">
+      ${safe(v.photo)?`<a class="ph" href="${esc(safe(v.url))}"><img src="${esc(v.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`:''}
+      <div class="top"><a class="ttl" href="${esc(safe(v.url))}">${esc(v.title)}<small>${esc(v.channel)} · ${big(v.subs)} подп. · ${esc(ago(v.date))}</small></a>
+      <div class="x">×${esc((+v.score).toFixed(1))}<small>к обычным</small></div></div>
+      <div class="nums"><span><b>${fmt(v.views)}</b> просм.</span><span><b>${fmt(v.likes)}</b> лайков</span><span><b>${fmt(v.comments)}</b> комм.</span><span><b>${dur(v.dur)}</b></span></div>
+      <div class="links"><a class="main" href="${esc(safe(v.url))}">Смотреть видео</a><a href="${esc(safe(v.channelUrl))}">Канал</a></div></article>`).join('');
+  }
+  $('list').innerHTML=html||'<div class="empty"><h2>Ничего не нашлось</h2><p>Попробуй другой язык, размер канала или больший срок.</p></div>';
+}
+function setTab(t){tab=t;try{history.replaceState(null,'',t==='videos'?'#videos':location.pathname+location.search)}catch(e){};render()}
+F.forEach(k=>$(k).addEventListener('input',()=>{save();render()}));
+$('tCh').addEventListener('click',()=>setTab('channels'));$('tV').addEventListener('click',()=>setTab('videos'));
+addEventListener('hashchange',()=>setTab(location.hash==='#videos'?'videos':'channels'));
+render();
+fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{data=d;render()}).catch(()=>{data={channels:[],videos:[]};render()});
+}
+</script>
+</body>
+</html>
