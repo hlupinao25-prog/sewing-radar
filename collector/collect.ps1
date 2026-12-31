@@ -112,6 +112,7 @@ foreach ($c in $chans) {
       subs = [int64]$c.statistics.subscriberCount; date = [int64]([DateTimeOffset]$x.v.snippet.publishedAt).ToUnixTimeSeconds()
       views = $x.views; likes = [int64]$x.v.statistics.likeCount; comments = [int64]$x.v.statistics.commentCount
       dur = $x.dur; median = [int64]$median; score = $score; lang = $lang
+      tags = @($x.v.snippet.tags | Where-Object { $_ } | Select-Object -First 15)
     })
   }
   $subs = [int64]$c.statistics.subscriberCount

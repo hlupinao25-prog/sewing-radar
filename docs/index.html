@@ -55,6 +55,8 @@ main .wrap{padding-block:22px 40px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 .links a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-size:15px}
 .links a.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{font:13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;max-width:640px}
 .empty h2{margin:0 0 8px;font-size:24px}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
@@ -101,7 +103,7 @@ footer .wrap{padding-block:18px}
   </label>
   <label class="chk"><input type="checkbox" id="hot" checked> только залетевшие</label></span>
   <label>Поиск
-    <input type="search" id="q" placeholder="канал или видео">
+    <input type="search" id="q" placeholder="ключевое слово, канал или тег">
   </label>
 </div></div>
 
@@ -151,13 +153,14 @@ function render(){
   }else{
     const age=+$('age').value,hot=$('hot').checked;
     const key={s:v=>v.score,v:v=>v.views,d:v=>v.date}[$('vsort').value];
-    const r=V.filter(v=>now-v.date<=age*86400&&(!lang||v.lang===lang)&&okSize(v.subs)&&(!hot||v.score>=3)&&(!q||(v.title+' '+v.channel).toLowerCase().includes(q))).sort((a,b)=>key(b)-key(a));
+    const r=V.filter(v=>now-v.date<=age*86400&&(!lang||v.lang===lang)&&okSize(v.subs)&&(!hot||v.score>=3)&&(!q||(v.title+' '+v.channel+' '+(v.tags||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>key(b)-key(a));
     $('info').textContent=when+'Показано '+fmt(r.length)+' из '+fmt(V.length)+'.';
     html=r.slice(0,300).map(v=>`<article class="card${v.score>=3?' hot':''}">
       ${safe(v.photo)?`<a class="ph" href="${esc(safe(v.url))}"><img src="${esc(v.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`:''}
       <div class="top"><a class="ttl" href="${esc(safe(v.url))}">${esc(v.title)}<small>${esc(v.channel)} · ${big(v.subs)} подп. · ${esc(ago(v.date))}</small></a>
       <div class="x">×${esc((+v.score).toFixed(1))}<small>к обычным</small></div></div>
       <div class="nums"><span><b>${fmt(v.views)}</b> просм.</span><span><b>${fmt(v.likes)}</b> лайков</span><span><b>${fmt(v.comments)}</b> комм.</span><span><b>${dur(v.dur)}</b></span></div>
+      ${(v.tags||[]).length?`<div class="tags">${v.tags.map(g=>`<button type="button" data-tag="${esc(g)}">#${esc(g)}</button>`).join('')}</div>`:''}
       <div class="links"><a class="main" href="${esc(safe(v.url))}">Смотреть видео</a><a href="${esc(safe(v.channelUrl))}">Канал</a></div></article>`).join('');
   }
   $('list').innerHTML=html||'<div class="empty"><h2>Ничего не нашлось</h2><p>Попробуй другой язык, размер канала или больший срок.</p></div>';
@@ -166,6 +169,7 @@ function setTab(t){tab=t;try{history.replaceState(null,'',t==='videos'?'#videos'
 F.forEach(k=>$(k).addEventListener('input',()=>{save();render()}));
 $('tCh').addEventListener('click',()=>setTab('channels'));$('tV').addEventListener('click',()=>setTab('videos'));
 addEventListener('hashchange',()=>setTab(location.hash==='#videos'?'videos':'channels'));
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;$('q').value=b.dataset.tag;save();render();scrollTo({top:0,behavior:'smooth'})});
 render();
 fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{data=d;render()}).catch(()=>{data={channels:[],videos:[]};render()});
 }
