@@ -90,7 +90,7 @@ footer .wrap{padding-block:18px}
     <select id="lang"><option value="">все</option><option value="ru">русскоязычные</option><option value="world">зарубежные</option></select>
   </label>
   <label>Размер канала
-    <select id="size"><option value="10000">до 10 тыс.</option><option value="100000">до 100 тыс.</option><option value="1000000">до 1 млн</option><option value="0" selected>любой</option></select>
+    <select id="size"><option value="10000">до 10 тыс.</option><option value="100000">до 100 тыс.</option><option value="1000000">до 1 млн</option><option value="-1000000">больше 1 млн</option><option value="0" selected>любой</option></select>
   </label>
   <span class="conly"><label>Сортировка
     <select id="csort"><option value="v30">просмотры за 30 дней</option><option value="views">просмотры всего</option><option value="subs">подписчики</option><option value="grow">рост подписчиков</option><option value="hot">залетевшие видео</option></select>
@@ -135,7 +135,7 @@ function render(){
   const lang=$('lang').value,size=+$('size').value,q=$('q').value.trim().toLowerCase(),now=Date.now()/1000;
   const C=data.channels||[],V=data.videos||[];
   $('sCh').textContent=fmt(C.length);$('sHot').textContent=fmt(V.filter(v=>v.score>=3).length);
-  const okSize=s=>!size||s<=size;
+  const okSize=s=>!size||(size<0?s>-size:s<=size);
   const when=data.lastRun?'Последний сбор: '+new Date(data.lastRun).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. ':'';
   if(!C.length&&!V.length){$('info').textContent=when;$('list').innerHTML='<div class="empty"><h2>Радар ещё не запускался</h2><p>После первого сбора здесь появятся швейные каналы.</p></div>';return}
   let html='';
