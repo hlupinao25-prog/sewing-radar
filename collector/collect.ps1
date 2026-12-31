@@ -56,6 +56,11 @@ foreach ($q in $channelQueries) {
 }
 "Нашла каналов: $($found.Count)"
 
+# Каналы, которые всегда берём (always-channels.txt).
+$always = @{}
+$alwaysFile = Join-Path $PSScriptRoot 'always-channels.txt'
+if (Test-Path $alwaysFile) { Get-Content $alwaysFile -Encoding UTF8 | ForEach-Object { $s = ($_ -replace '#.*$', '').Trim(); if ($s) { $always[$s] = 1; $found[$s] = 1 + [int]$found[$s] } } }
+
 # 2. Данные каналов, оставляем только швейные.
 $ids = @($found.Keys)
 $chans = @()
@@ -69,8 +74,8 @@ $stop = @{}
 if (Test-Path $stopFile) { Get-Content $stopFile -Encoding UTF8 | ForEach-Object { $s = $_.Trim().ToLower(); if ($s -and -not $s.StartsWith('#')) { $stop[$s] = 1 } } }
 $chans = @($chans | Where-Object { -not $stop.ContainsKey(([string]$_.snippet.title).Trim().ToLower()) } | Where-Object {
   $t = ([string]$_.snippet.title).ToLower(); $d = ([string]$_.snippet.description).ToLower()
-  ($t -match $sewRe -or $d -match $sewRe) -and $t -notmatch $noRe -and -not $_.statistics.hiddenSubscriberCount -and [int64]$_.statistics.subscriberCount -ge 1000
-} | Sort-Object { - [int64]$_.statistics.viewCount } | Select-Object -First 300)
+  $always.ContainsKey($_.id) -or (($t -match $sewRe -or $d -match $sewRe) -and $t -notmatch $noRe -and -not $_.statistics.hiddenSubscriberCount -and [int64]$_.statistics.subscriberCount -ge 1000)
+} | Sort-Object { if ($always.ContainsKey($_.id)) { [int64]::MinValue } else { - [int64]$_.statistics.viewCount } } | Select-Object -First 300)
 "Швейных каналов: $($chans.Count)"
 
 # Прошлый сбор: чтобы показать рост подписчиков.

@@ -1,0 +1,3 @@
+# Каналы, которые всегда есть в радаре, даже если поиск их не нашёл. ID канала, после # можно подписать.
+UCnO7q4A7pmcF6ryTrN0HrNA # My DIY style
+UCYg5894ho3LF5sX0OGM8N_w # Tailor nour
