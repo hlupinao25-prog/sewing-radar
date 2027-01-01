@@ -94,32 +94,41 @@ foreach ($c in $chans) {
     $pl = Invoke-Yt 'playlistItems' @{ part = 'contentDetails'; playlistId = $c.contentDetails.relatedPlaylists.uploads; maxResults = 50 }
     $vids = @($pl.items | ForEach-Object { $_.contentDetails.videoId })
     if (-not $vids) { continue }
-    $vs = @((Invoke-Yt 'videos' @{ part = 'snippet,statistics,contentDetails'; id = ($vids -join ','); maxResults = 50 }).items)
+    $vs = @((Invoke-Yt 'videos' @{ part = 'snippet,statistics,contentDetails,player'; id = ($vids -join ','); maxResults = 50; maxHeight = 720 }).items)
   } catch { [void]$errors.Add("$($c.snippet.title): $($_.Exception.Message)"); continue }
   $long = @($vs | ForEach-Object {
     if (-not $_.contentDetails.duration -or $_.snippet.liveBroadcastContent -ne "none") { return }
     $dur = [int][System.Xml.XmlConvert]::ToTimeSpan($_.contentDetails.duration).TotalSeconds
     $isShort = $dur -le 60 -or ($dur -le 180 -and ("$($_.snippet.title) $($_.snippet.description)" -match '#shorts'))
-    if (-not $isShort -and $_.statistics.viewCount) { [pscustomobject]@{ v = $_; dur = $dur; views = [int64]$_.statistics.viewCount; age = ($now - [DateTimeOffset]$_.snippet.publishedAt).TotalDays } }
+    # Вертикальный кадр (высота больше ширины) идёт в отдельную вкладку.
+    $vert = [int]$_.player.embedHeight -gt [int]$_.player.embedWidth
+    if (-not $isShort -and $_.statistics.viewCount) { [pscustomobject]@{ v = $_; dur = $dur; vert = $vert; views = [int64]$_.statistics.viewCount; age = ($now - [DateTimeOffset]$_.snippet.publishedAt).TotalDays } }
   })
+  $all = $long
+  $long = @($all | Where-Object { -not $_.vert })
+  $vlist = @($all | Where-Object { $_.vert })
   $base = @($long | Where-Object { $_.age -le 180 } | ForEach-Object { $_.views } | Sort-Object)
   $median = if ($base.Count -ge 3) { [math]::Max(1, $base[[int][math]::Floor($base.Count / 2)]) } else { 0 }
+  # Вертикальные сравниваем с вертикальными роликами канала, если их хватает.
+  $vbase = @($vlist | Where-Object { $_.age -le 180 } | ForEach-Object { $_.views } | Sort-Object)
+  $vmedian = if ($vbase.Count -ge 3) { [math]::Max(1, $vbase[[int][math]::Floor($vbase.Count / 2)]) } else { $median }
   $recent = @($long | Where-Object { $_.age -le 30 })
   $hot = 0
   $title = [string]$c.snippet.title
   $lang = if ("$title $($c.snippet.description)" -match '[а-яё]') { 'ru' } else { 'world' }
-  foreach ($x in $recent) {
-    if (-not $median) { break }
+  foreach ($x in @($recent) + @($vlist | Where-Object { $_.age -le 30 })) {
+    $m = if ($x.vert) { $vmedian } else { $median }
+    if (-not $m) { continue }
     if ($x.v.snippet.title -match $noRe) { continue }
-    $score = [math]::Round($x.views / $median, 2)
-    if ($score -ge 3) { $hot++ }
+    $score = [math]::Round($x.views / $m, 2)
+    if ($score -ge 3 -and -not $x.vert) { $hot++ }
     if ($score -lt 1.5) { continue }
     [void]$videosOut.Add([ordered]@{
       id = $x.v.id; title = [string]$x.v.snippet.title; url = "https://www.youtube.com/watch?v=$($x.v.id)"
       photo = Get-Thumb $x.v.snippet.thumbnails; channel = $title; channelUrl = "https://www.youtube.com/channel/$($c.id)"
       subs = [int64]$c.statistics.subscriberCount; date = [int64]([DateTimeOffset]$x.v.snippet.publishedAt).ToUnixTimeSeconds()
       views = $x.views; likes = [int64]$x.v.statistics.likeCount; comments = [int64]$x.v.statistics.commentCount
-      dur = $x.dur; median = [int64]$median; score = $score; lang = $lang
+      dur = $x.dur; vert = [bool]$x.vert; median = [int64]$m; score = $score; lang = $lang
       tags = @($x.v.snippet.tags | Where-Object { $_ } | Select-Object -First 15)
     })
   }

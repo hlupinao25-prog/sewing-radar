@@ -32,7 +32,8 @@ input[type=search]{width:220px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
 .chk input{width:20px;height:20px;accent-color:var(--hot)}
 .vonly{display:contents}.conly{display:contents}
-body[data-tab=channels] .vonly,body[data-tab=videos] .conly{display:none}
+body[data-tab=channels] .vonly,body[data-tab=videos] .conly,body[data-tab=vert] .conly{display:none}
+body[data-tab=vert] .ph{aspect-ratio:3/4}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 main .wrap{padding-block:22px 40px}
 .info{color:var(--mute);font-size:14px;margin:0 0 14px}
@@ -85,7 +86,7 @@ footer .wrap{padding-block:18px}
 </div></header>
 
 <div class="bar"><div class="wrap">
-  <div class="tabs" role="group" aria-label="Что показать"><button type="button" id="tCh" aria-pressed="true">Каналы</button><button type="button" id="tV" aria-pressed="false">Залетевшие видео</button></div>
+  <div class="tabs" role="group" aria-label="Что показать"><button type="button" id="tCh" aria-pressed="true">Каналы</button><button type="button" id="tV" aria-pressed="false">Залетевшие видео</button><button type="button" id="tVe" aria-pressed="false">Вертикальные</button></div>
   <label>Язык
     <select id="lang"><option value="">все</option><option value="ru">русскоязычные</option><option value="world">зарубежные</option></select>
   </label>
@@ -123,21 +124,22 @@ const fmt=n=>Math.round(+n||0).toLocaleString('ru-RU');
 const big=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' млн':n>=1e4?Math.round(n/1e3)+' тыс.':fmt(n)};
 const dur=s=>{s=s|0;const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 function ago(t){const d=Math.round((Date.now()/1000-t)/86400);return d<1?'сегодня':d+(d%10===1&&d!==11?' день':d%10>=2&&d%10<=4&&(d<10||d>20)?' дня':' дней')+' назад'}
-let data=null,tab=location.hash==='#videos'?'videos':'channels';
+const fromHash=()=>({'#videos':'videos','#vert':'vert'})[location.hash]||'channels';
+let data=null,tab=fromHash();
 const F=['lang','size','csort','age','vsort','hot','q'];
 try{const s=JSON.parse(localStorage.getItem('sewF')||'{}');F.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
 const save=()=>{try{localStorage.setItem('sewF',JSON.stringify(Object.fromEntries(F.map(k=>{const e=$(k);return[k,e.type==='checkbox'?e.checked:e.value]}))))}catch(e){}};
 
 function render(){
   document.body.dataset.tab=tab;
-  $('tCh').setAttribute('aria-pressed',tab==='channels');$('tV').setAttribute('aria-pressed',tab==='videos');
+  $('tCh').setAttribute('aria-pressed',tab==='channels');$('tV').setAttribute('aria-pressed',tab==='videos');$('tVe').setAttribute('aria-pressed',tab==='vert');
   if(!data){$('list').innerHTML='<div class="empty"><h2>Загружаю…</h2><p>Секунду.</p></div>';return}
   const lang=$('lang').value,size=+$('size').value,q=$('q').value.trim().toLowerCase(),now=Date.now()/1000;
-  const C=data.channels||[],V=data.videos||[];
-  $('sCh').textContent=fmt(C.length);$('sHot').textContent=fmt(V.filter(v=>v.score>=3).length);
+  const C=data.channels||[],AV=data.videos||[],V=AV.filter(v=>!!v.vert===(tab==='vert'));
+  $('sCh').textContent=fmt(C.length);$('sHot').textContent=fmt(AV.filter(v=>v.score>=3&&!v.vert).length);
   const okSize=s=>!size||(size<0?s>-size:s<=size);
   const when=data.lastRun?'Последний сбор: '+new Date(data.lastRun).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. ':'';
-  if(!C.length&&!V.length){$('info').textContent=when;$('list').innerHTML='<div class="empty"><h2>Радар ещё не запускался</h2><p>После первого сбора здесь появятся швейные каналы.</p></div>';return}
+  if(!C.length&&!AV.length){$('info').textContent=when;$('list').innerHTML='<div class="empty"><h2>Радар ещё не запускался</h2><p>После первого сбора здесь появятся швейные каналы.</p></div>';return}
   let html='';
   if(tab==='channels'){
     const key={v30:c=>c.views30,views:c=>c.views,subs:c=>c.subs,grow:c=>c.subsGrow??-1e12,hot:c=>c.hot}[$('csort').value];
@@ -165,10 +167,10 @@ function render(){
   }
   $('list').innerHTML=html||'<div class="empty"><h2>Ничего не нашлось</h2><p>Попробуй другой язык, размер канала или больший срок.</p></div>';
 }
-function setTab(t){tab=t;try{history.replaceState(null,'',t==='videos'?'#videos':location.pathname+location.search)}catch(e){};render()}
+function setTab(t){tab=t;try{history.replaceState(null,'',t==='channels'?location.pathname+location.search:'#'+t)}catch(e){};render()}
 F.forEach(k=>$(k).addEventListener('input',()=>{save();render()}));
-$('tCh').addEventListener('click',()=>setTab('channels'));$('tV').addEventListener('click',()=>setTab('videos'));
-addEventListener('hashchange',()=>setTab(location.hash==='#videos'?'videos':'channels'));
+$('tCh').addEventListener('click',()=>setTab('channels'));$('tV').addEventListener('click',()=>setTab('videos'));$('tVe').addEventListener('click',()=>setTab('vert'));
+addEventListener('hashchange',()=>setTab(fromHash()));
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;$('q').value=b.dataset.tag;save();render();scrollTo({top:0,behavior:'smooth'})});
 render();
 fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{data=d;render()}).catch(()=>{data={channels:[],videos:[]};render()});
